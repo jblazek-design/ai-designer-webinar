@@ -194,6 +194,19 @@ FONTS = r'''@font-face{font-family:AIDHead;font-display:swap;src:url(__ASSETS__f
 @font-face{font-family:"IBM Plex Mono";font-display:swap;font-weight:400;src:url(__ASSETS__fonts/plex-x.woff2) format("woff2");unicode-range:U+0100-017F}
 '''
 
+HASH = 'c92b3631ac91e27e5df535c19f343eb280e578c696325a6b7ff57ca4b82b32c1'  # SHA-256 of the access word (lowercase); change it to change the password
+GATE = '<div class="gate"><form class="gcard" id="g-f"><img class="glogo" src="__ASSETS__logo-ai.svg" alt="AI Designer"><h1>Editor bodů</h1><p class="mut">Nástroj pro studenty programu AI Designer. Zadej heslo z lekce.</p><input type="password" id="g-p" autocomplete="off" placeholder="Heslo" aria-label="Heslo" required><p class="err" id="g-e" hidden>Tohle heslo nesedí, zkus to znovu.</p><button class="cta" type="submit">Vstoupit</button></form></div>'
+GCSS = r"""
+.gate{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#fff}
+.gcard{width:min(400px,100%);display:flex;flex-direction:column;gap:12px;padding:32px;border:1px solid var(--hair);border-radius:16px}
+.glogo{display:block;height:40px;width:auto;align-self:flex-start;filter:brightness(0) opacity(.88);margin-bottom:8px}
+.gcard h1{margin:0;font-size:24px;line-height:32px;font-weight:500}
+.gcard p{margin:0;font-size:15px}
+.gcard input{font:inherit;font-size:16px;letter-spacing:-.02em;color:var(--ink);background:#fff;border:1px solid var(--hair);border-radius:8px;height:48px;padding:0 14px;width:100%;margin-top:8px}
+.gcard input:focus{outline:2px solid #2563eb;outline-offset:1px}
+.gcard .cta{height:48px;font-size:16px;width:100%}
+"""
+
 WRAP = '''/* AI Designer · Editor bodů SVG. Generováno z build_webflow.py, needitovat ručně. */
 (function(){
 if(window.__aidEditor)return;window.__aidEditor=1;
@@ -206,15 +219,30 @@ var LIB={};
 function start(){
 var host=document.createElement('div');host.id='aid-editor';document.body.appendChild(host);
 if(innerWidth>820)document.documentElement.style.overflow='hidden';
-var SR=host.attachShadow({mode:'open'});
-SR.innerHTML='<style>'+fill(%(css)s)+'</style>'+fill(%(markup)s);
+var SR=host.attachShadow({mode:'open'}),CSS=fill(%(css)s),HASH='__HASH__';
+var ok=false;try{ok=localStorage.getItem('aid-editor-ok')===HASH;}catch(e){}
+if(ok)run();else gate();
+function gate(){
+SR.innerHTML='<style>'+CSS+fill(%(gcss)s)+'</style>'+fill(%(gate)s);
+var f=SR.getElementById('g-f'),p=SR.getElementById('g-p'),er=SR.getElementById('g-e');
+setTimeout(function(){p.focus();},50);
+f.addEventListener('submit',function(e){e.preventDefault();
+crypto.subtle.digest('SHA-256',new TextEncoder().encode(p.value.trim().toLowerCase())).then(function(b){
+var h=Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
+if(h===HASH){try{localStorage.setItem('aid-editor-ok',HASH);}catch(e){}run();}
+else{er.hidden=false;p.select();}
+});});
+}
+function run(){
+SR.innerHTML='<style>'+CSS+'</style>'+fill(%(markup)s);
 %(main)s
+}
 }
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
 '''
 
-js = WRAP % {'fonts': json.dumps(FONTS, ensure_ascii=False), 'css': json.dumps(CSS, ensure_ascii=False),
+js = WRAP.replace('__HASH__', HASH) % {'fonts': json.dumps(FONTS, ensure_ascii=False), 'css': json.dumps(CSS, ensure_ascii=False), 'gcss': json.dumps(GCSS, ensure_ascii=False), 'gate': json.dumps(GATE, ensure_ascii=False),
              'markup': json.dumps(markup, ensure_ascii=False), 'main': main}
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / 'fonts').mkdir(exist_ok=True)

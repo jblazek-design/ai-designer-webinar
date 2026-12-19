@@ -6,7 +6,7 @@ a odečítání tvarů, spojování bodů.
 
 ## Jak se načítá
 
-Webflow stránka (kurzy/ai-designer/…, pod heslem) má v patičce jediný řádek:
+Webflow stránka (kurzy/ai-designer/…) má v patičce jediný řádek. Heslo hlídá vstupní obrazovka v editor.js (HASH v build_webflow.py).
 
 ```html
 <script src="https://jblazek-design.github.io/ai-designer-webinar/editor/editor.js"></script>
